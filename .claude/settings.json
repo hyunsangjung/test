@@ -15,5 +15,47 @@
       "Bash(git show*)",
       "PowerShell(git show*)"
     ]
+  },
+  "enabledPlugins": {
+    "savvy-progress@claude-kit": true,
+    "savvy-flow@claude-kit": true,
+    "filetree@claude-code-filetree": true,
+    "replay-theater@playground-replay": true
+  },
+  "extraKnownMarketplaces": {
+    "claude-kit": {
+      "source": {
+        "source": "github",
+        "repo": "johnnyvizz/claude-kit"
+      }
+    },
+    "claude-code-filetree": {
+      "source": {
+        "source": "github",
+        "repo": "data-goblin/claude-code-filetree"
+      }
+    },
+    "playground-replay": {
+      "source": {
+        "source": "settings",
+        "name": "playground-replay",
+        "plugins": [
+          {
+            "name": "replay-theater",
+            "source": {
+              "source": "git-subdir",
+              "url": "https://github.com/anthropics/claude-code-playground.git",
+              "path": "claude-code/mods/replay-theater",
+              "ref": "main",
+              "sha": "569c5283d9a0a7ee7938df85bb32e4f48cbb8c86"
+            },
+            "description": "Step through the file edits Claude made in the last turn"
+          }
+        ],
+        "owner": {
+          "name": "local"
+        }
+      }
+    }
   }
 }
