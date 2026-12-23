@@ -37,3 +37,36 @@
 | 참고 | 해당 없음 | `check.py all`과 뮤테이션은 돌리지 않았습니다. 다른 문제의 테스트까지 통과하는지는 확인하지 못했습니다. | 부른 쪽에서 `check.py all`로 마무리합니다. |
 
 검사를 돌리면서 측정 기록 `D:\lab\module\app\harness\results\2\measure-after.json`이 저장됐습니다. 그 밖의 파일은 만들거나 고치지 않았습니다.
+
+---
+
+## 두 번째 리뷰 (`code-review` 절차 · 범위 `baseline-2..fixed-2`)
+
+**결론:** 문제 2(`baseline-2..fixed-2`, 커밋 `295c515` 하나)는 Standards · Spec 모두 필수 수정이 없고, Standards 참고 4건만 있습니다.
+
+### Standards
+
+| 구분 | 파일:줄 | 문제(근거) | 고칠 방법 |
+|---|---|---|---|
+| 참고 | `notes/FEATURE_MAP.md:21`, `:23`, `:25` | F-PRICING-001 · 003 · 005의 코드 칸에 `member.py:discount_rate`가 없습니다. 세 기능의 테스트는 골드 경로를 지나고, 골드의 `member_price`는 `discount_rate`를 부릅니다. 근거는 CLAUDE.md 매핑 유지 규칙 「매핑 구조를 추적해서 … 항상 업데이트」입니다. 같은 파일이 이미 행에 있어 파일 단위 선별 결과는 달라지지 않습니다. | 세 행에 `catalog/templatetags/member.py:discount_rate` (공용)를 더합니다. |
+| 참고 | `catalog/shop_views.py:7`, `catalog/templatetags/member.py:1` | smell (possible Divergent Change / Mysterious Name): 업무 계산(할인율 · 회원가)이 `templatetags` 모듈에 있고 뷰가 거기서 import합니다. 모듈 이름만 보면 가격 계산 자리로 보이지 않습니다. 원인 분석 추천안이 바꾸는 파일 수를 줄이려고 고른 방법입니다. | 계산이 더 늘면 `catalog/pricing.py`로 옮기고 필터는 감싸기만 합니다. |
+| 참고 | `catalog/templatetags/member.py:23` | smell (possible Primitive Obsession): 등급 문자열 `"basic"` 비교가 하나 늘었습니다. 같은 판단이 `shop_views.py`의 `show_member_price`와 `context_processors.py`의 `tier != "basic"`에도 있습니다. | 등급 판단을 한 곳의 상수나 함수로 모읍니다. 지금 등급이 둘이라 급하지 않습니다. |
+| 참고 | `catalog/shop_views.py:59-64`, `:78-85` | smell (possible Duplicated Code): 장바구니와 주문이 「단가 → 줄 금액 → 합계」 루프를 각각 갖고 있습니다. 원래 있던 구조이고, 이번 diff가 두 곳의 단가 줄을 같은 모양으로 바꿨습니다. | 줄 목록을 만드는 함수 하나를 두 뷰가 함께 씁니다. |
+
+### Spec
+
+없음.
+
+정적으로 확인한 내용입니다.
+- **P1:** `member_price`는 일반 등급이면 정가를 그대로 돌려줍니다(`member.py:23-24`).
+- **P2 · P3:** 목록 필터와 상세 · 장바구니 · 주문이 모두 `member_price`를 씁니다. 줄 금액은 단가 × 수량, 합계는 줄 금액의 합입니다.
+- **P4 · 완료 조건:** 배너는 `discount_rate`로 설정을 읽습니다. `header_extra.html`은 `templates/base.html:57`에서 include되어 모든 화면에 적용됩니다.
+- **제약 1~4:** `MEMBER_DISCOUNT_RATES` 참조는 `member.py:17` 한 곳입니다. 뷰 · 템플릿에 `0.9` · `10%` · 끝자리 처리는 남아 있지 않습니다. `bakery/settings.py`는 바뀌지 않았고 금액 표시 형식과 화면 구성도 그대로입니다.
+- **범위:** 앱 코드 변경은 추천안의 수정 파일 3개뿐이고, 테스트와 `harness/`는 diff에 없습니다.
+- **다른 영향:** 바뀐 함수의 다른 사용처는 저장소 검색에서 나오지 않았습니다.
+
+테스트 · `check.py` · 화면은 실행하지 않았습니다. 따라서 테스트 통과와 15%에서 다섯 화면이 모두 따라가는지(G1)는 코드를 읽고 판단한 **추측**입니다.
+
+### 축별 요약
+- **Standards:** 4건(필수 수정 0, 참고 4). 가장 큰 문제는 `FEATURE_MAP.md`의 PRICING-001 · 003 · 005 행에 `discount_rate`가 빠진 것입니다.
+- **Spec:** 0건. 가장 큰 문제는 없습니다.

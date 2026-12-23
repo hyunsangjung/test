@@ -32,3 +32,47 @@
 | 참고 | `D:\lab\module\app\reservations\views.py:63-78` | (추측, 실행하지 않음) 합계를 읽고 저장하는 과정이 묶여 있지 않습니다. 같은 매장, 상품, 날짜의 요청 두 건이 동시에 오면, 둘 다 통과해 하루 한도를 넘을 수 있습니다 | 별도 요청으로 다룹니다. 확인과 저장을 한 트랜잭션에 묶고 동시 쓰기를 잠급니다(SQLite에서는 `select_for_update`가 효과가 없습니다) |
 | 참고 | `D:\lab\module\app\reservations\views.py:37-42` | (추측, 실행하지 않음) 화면을 거치지 않고 `pickup_time=11:00+09:00`처럼 시간대가 붙은 값을 보내면, `make_aware`가 `try` 밖에서 오류를 내 500이 될 수 있습니다 | 별도 요청으로 다룹니다. 시간대가 붙은 시각은 입력 오류(400)로 처리합니다 |
 | 참고 | `D:\lab\module\app\reservations\status.py:16-44` | 「예약 현황」 표의 합계를 확인하는 테스트가 없습니다. 검증 기준에도 「없음」으로 적혀 있습니다 | 다음에 테스트를 만들 때, 같은 날 다른 시각의 예약 두 건이 한 행으로 더해지는지 확인하는 항목을 넣습니다 |
+
+---
+
+## 두 번째 리뷰 (`code-review` 절차 · 범위 `fixed-2..d5ecbbf`)
+
+**결론: 필수 수정 없음. `reservations/views.py` 두 줄 수정은 명세와 문서화된 규칙을 만족한다.**
+
+범위에서 바뀐 파일은 `reservations/views.py`(51줄 · 66줄)와 `notes/review-3.md`(추가, 독립 리뷰라 읽지 않음) 둘이다.
+
+### Standards
+
+| 구분 | 파일:줄 | 문제(근거 규칙) | 고칠 방법 |
+|---|---|---|---|
+| 없음 | - | - | - |
+
+확인한 것
+- 앱 코드 변경은 「수정 파일: reservations/views.py」 안에만 있다. 테스트 · 검증 도구 · seed · 제공 도구는 범위에서 바뀌지 않았다.
+- 테스트 데이터에 맞춘 분기나 상수가 없다.
+- `notes/FEATURE_MAP.md`는 범위에서 바뀌지 않았다. 파일 · 함수 · 테스트의 연결이 그대로라 고칠 것이 없다고 판단했다.
+- smell baseline에서 이 diff가 새로 만든 것은 찾지 못했다.
+
+### Spec
+
+| 구분 | 파일:줄 | 문제(근거 명세) | 고칠 방법 |
+|---|---|---|---|
+| 없음 | - | - | - |
+
+확인한 것
+- RP1: `pickup_date.weekday()`는 0=월요일이라 `PickupSetting.closed_weekday`(0=월 … 6=일)와 같은 기준이다. 안내의 요일 글자도 맞다.
+- RP6: `pickup_at__date=pickup_date`는 `TIME_ZONE="Asia/Seoul"`, `USE_TZ=True`에서 서울 날짜로 더한다. UTC로는 전날인 08:00 예약도 C2 테스트가 확인한다. `status.py`의 「예약 현황」 날짜 묶음과도 기준이 같다.
+- 제약 1~3: 판단 순서, 안내 문구, 규칙 숫자, 저장 · 알림 코드는 바뀌지 않았다.
+- 바뀐 코드를 쓰는 곳: `reservation_new`는 `reservations/urls.py:8`의 `/reservations/new/`에서만 쓴다. `status.py`는 판단에 관여하지 않는다.
+- `harness/problems/p3_pickup.py`의 뮤테이션 `find` 문자열은 눈으로 대조했을 때 바뀐 뒤에도 뷰에 남아 있다(뮤테이션은 실행하지 않음).
+
+실행 확인
+- `manage.py test reservations`(테스트 DB): `Ran 10 tests` / `OK`. 실행 뒤 `git status`에 변경이 없다.
+- 기록 `harness/results/3/measure-after.json`(커밋 d5ecbbf, dirty false)에는 「규칙과 같은 경우 5/5」가 있다. 측정은 다시 돌리지 않았다.
+- `check.py 3` · `check.py all` · 뮤테이션 · 화면 직접 확인은 하지 않았다.
+
+지적에 넣지 않은 참고 사항(추측, 범위 밖): 한도 합산과 저장 사이에 잠금이 없어 동시 요청이면 한도를 넘을 수 있어 보인다. 수정 전에도 같은 구조이고 명세가 요구하지 않는다.
+
+**축별 요약**
+- Standards: 지적 0건(필수 0 · 참고 0). 가장 큰 문제 없음.
+- Spec: 지적 0건(필수 0 · 참고 0). 가장 큰 문제 없음.
